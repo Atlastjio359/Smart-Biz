@@ -1,0 +1,55 @@
+version: '3.8'
+
+services:
+  mongodb:
+    image: mongo:6.0
+    container_name: prismora_mongodb
+    restart: unless-stopped
+    environment:
+      MONGO_INITDB_ROOT_USERNAME: admin
+      MONGO_INITDB_ROOT_PASSWORD: password
+      MONGO_INITDB_DATABASE: prismora
+    ports:
+      - "27017:27017"
+    volumes:
+      - mongodb_data:/data/db
+
+  backend:
+    build: ./backend
+    container_name: prismora_backend
+    restart: unless-stopped
+    environment:
+      NODE_ENV: production
+      MONGODB_URI: mongodb://admin:password@mongodb:27017/prismora?authSource=admin
+      JWT_SECRET: your_super_secret_jwt_key_2026
+      ML_SERVICE_URL: http://ml-service:5001
+    ports:
+      - "5000:5000"
+    depends_on:
+      - mongodb
+      - ml-service
+    volumes:
+      - ./backend/uploads:/app/uploads
+
+  ml-service:
+    build: ./ml-service
+    container_name: prismora_ml
+    restart: unless-stopped
+    ports:
+      - "5001:5001"
+    volumes:
+      - ./ml-service/models:/app/models
+
+  frontend:
+    build: ./frontend
+    container_name: prismora_frontend
+    restart: unless-stopped
+    ports:
+      - "3000:3000"
+    environment:
+      REACT_APP_API_URL: http://backend:5000/api
+    depends_on:
+      - backend
+
+volumes:
+  mongodb_data:
